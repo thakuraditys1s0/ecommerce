@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopSmart - Cart</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ✅ Header -->
+  <header>
+    <div class="logo">Shop<span>Smart</span></div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="wishlist.html">Wishlist</a>
+      <a href="cart.html">Cart</a>
+      <a href="orders.html">Orders</a>
+      <a href="about.html">About</a>
+      <span id="user-info"></span>
+      <a href="login.html" id="login-link">Login</a>
+      <a href="#" id="logout-link" style="display:none;">Logout</a>
+    </nav>
+  </header>
+
+  <!-- ✅ Cart Section -->
+  <section class="cart">
+    <h2>Your Cart</h2>
+    <div id="cart-items" class="product-container"></div>
+    <div class="cart-summary">
+      <h3>Total: $<span id="cart-total">0.00</span></h3>
+      <button onclick="placeOrder()">🧾 Place Order</button>
+      <button onclick="clearCart()">🗑️ Clear Cart</button>
+    </div>
+  </section>
+
+  <!-- ✅ Footer -->
+  <footer>
+    <p>© 2025 ShopSmart. Your cart, your rules!</p>
+  </footer>
+
+  <!-- ✅ Firebase & Scripts -->
+  <script type="module" src="firebase.js"></script>
+  <script src="product.js"></script>
+  <script>
+    function loadCart() {
+      const cart = JSON.parse(localStorage.getItem("cart")) || [];
+      const container = document.getElementById("cart-items");
+      const totalElement = document.getElementById("cart-total");
+
+      if (cart.length === 0) {
+        container.innerHTML = "<p>Your cart is empty.</p>";
+        totalElement.textContent = "0.00";
+        return;
+      }
+
+      let total = 0;
+      container.innerHTML = cart.map(item => {
+        const product = products.find(p => p.id === item.id);
+        if (!product) return "";
+        const subtotal = product.price * item.quantity;
+        total += subtotal;
+        return `
+          <div class="cart-item-card">
+            <img src="${product.image}" alt="${product.name}">
+            <div class="cart-item-info">
+              <h4>${product.name}</h4>
+              <p>Price: $${product.price}</p>
+              <p>Quantity: 
+                <button onclick="updateQuantity(${item.id}, -1)">➖</button>
+                ${item.quantity}
+                <button onclick="updateQuantity(${item.id}, 1)">➕</button>
+              </p>
+              <p>Subtotal: $${subtotal.toFixed(2)}</p>
+              <button onclick="removeFromCart(${item.id})">🗑️ Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      totalElement.textContent = total.toFixed(2);
+    }
+
+    function updateQuantity(id, change) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      const item = cart.find(p => p.id === id);
+      if (!item) return;
+      item.quantity += change;
+      if (item.quantity <= 0) {
+        cart = cart.filter(p => p.id !== id);
+      }
+      localStorage.setItem("cart", JSON.stringify(cart));
+      loadCart();
+    }
+
+    function removeFromCart(id) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      cart = cart.filter(item => item.id !== id);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      loadCart();
+    }
+
+    function clearCart() {
+      localStorage.removeItem("cart");
+      loadCart();
+    }
+
+    async function placeOrder() {
+      const cart = JSON.parse(localStorage.getItem("cart")) || [];
+      if (cart.length === 0) {
+        alert("Your cart is empty.");
+        return;
+      }
+
+      const user = window.firebaseAuth.currentUser;
+      if (!user) {
+        alert("⚠️ You must be logged in to place an order.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const order = {
+        items: cart,
+        total: cart.reduce((sum, item) => {
+          const product = products.find(p => p.id === item.id);
+          return sum + (product ? product.price * item.quantity : 0);
+        }, 0),
+        email: user.email,
+        date: new Date().toISOString()
+      };
+
+      try {
+        await window.firebaseDB.collection("orders").add(order);
+        alert("✅ Order placed and saved!");
+        localStorage.removeItem("cart");
+        loadCart();
+      } catch (err) {
+        console.error("Error placing order:", err);
+        alert("❌ Failed to save order. Please try again.");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadCart);
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>

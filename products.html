@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopSmart - Products</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ✅ Header -->
+  <header>
+    <div class="logo">Shop<span>Smart</span></div>
+    <nav>
+  <a href="index.html">Home</a>
+  <a href="products.html">Products</a>
+  <a href="wishlist.html">Wishlist</a>
+  <a href="cart.html">Cart</a>
+  <a href="orders.html">Orders</a>
+  <a href="about.html">About</a>
+  <span id="user-info"></span>
+  <a href="login.html" id="login-link">Login</a>
+  <a href="#" id="logout-link" style="display:none;">Logout</a>
+</nav>
+  </header>
+
+  <!-- ✅ Filter + Sort UI -->
+  <div class="filters" style="margin: 20px;">
+    <label for="categoryFilter">Filter by Category:</label>
+    <select id="categoryFilter">
+      <option value="">All</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Fashion">Fashion</option>
+      <option value="Home & Kitchen">Home & Kitchen</option>
+      <option value="Sports & Fitness">Sports & Fitness</option>
+    </select>
+
+    <label for="sortBy">Sort by:</label>
+    <select id="sortBy">
+      <option value="">Default</option>
+      <option value="price-asc">Price: Low to High</option>
+      <option value="price-desc">Price: High to Low</option>
+      <option value="name-asc">Name: A → Z</option>
+      <option value="name-desc">Name: Z → A</option>
+    </select>
+  </div>
+
+  <!-- ✅ Product Grid -->
+  <section class="products">
+    <div id="product-list" class="product-container"></div>
+  </section>
+
+  <!-- ✅ Footer -->
+  <footer>
+    <p>© 2025 ShopSmart. Shop the smart way!</p>
+  </footer>
+
+  <!-- ✅ Scripts -->
+  <script src="product.js"></script>
+  <script>
+    // ✅ Read category from URL
+    function getCategoryFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("category");
+    }
+
+    // ✅ Render filtered + sorted products
+    function filterAndDisplayProducts() {
+      const category = document.getElementById("categoryFilter").value;
+      const sort = document.getElementById("sortBy").value;
+      const container = document.getElementById("product-list");
+
+      let filtered = [...products];
+
+      if (category && category !== "All" && category !== "") {
+        filtered = filtered.filter(p => p.category === category);
+      }
+
+      switch (sort) {
+        case "price-asc":
+          filtered.sort((a, b) => a.price - b.price);
+          break;
+        case "price-desc":
+          filtered.sort((a, b) => b.price - a.price);
+          break;
+        case "name-asc":
+          filtered.sort((a, b) => a.name.localeCompare(b.name));
+          break;
+        case "name-desc":
+          filtered.sort((a, b) => b.name.localeCompare(a.name));
+          break;
+      }
+
+      displayProducts(filtered);
+    }
+
+    // ✅ Display function
+    function displayProducts(productList) {
+      const container = document.getElementById("product-list");
+      container.innerHTML = productList.map(product => `
+        <div class="product-card">
+          <img src="${product.image}" alt="${product.name}">
+          <h3>${product.name}</h3>
+          <p>$${product.price}</p>
+          <div class="product-actions">
+            <input type="number" min="1" value="1" id="qty-${product.id}" />
+            <button onclick="addToCart(${product.id})">Add to Cart</button>
+            <button onclick="addToWishlist(${product.id})">❤️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ✅ Cart / Wishlist add logic
+    function addToCart(id) {
+      const qtyInput = document.getElementById(`qty-${id}`);
+      const quantity = parseInt(qtyInput.value) || 1;
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+      const existing = cart.find(item => item.id === id);
+      if (existing) {
+        existing.quantity += quantity;
+      } else {
+        cart.push({ id: id, quantity: quantity });
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+      alert("Added to cart!");
+    }
+
+    function addToWishlist(id) {
+      let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+      if (!wishlist.find(item => item.id === id)) {
+        wishlist.push({ id: id });
+        localStorage.setItem("wishlist", JSON.stringify(wishlist));
+        alert("Added to wishlist!");
+      }
+    }
+
+    // ✅ On Load
+    window.addEventListener("DOMContentLoaded", () => {
+      const categoryFromURL = getCategoryFromURL();
+      const dropdown = document.getElementById("categoryFilter");
+
+      if (categoryFromURL && dropdown) {
+        dropdown.value = categoryFromURL;
+      }
+
+      filterAndDisplayProducts();
+
+      document.getElementById("categoryFilter").addEventListener("change", filterAndDisplayProducts);
+      document.getElementById("sortBy").addEventListener("change", filterAndDisplayProducts);
+    });
+  </script>
+</body>
+</html>

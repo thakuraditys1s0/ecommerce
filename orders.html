@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopSmart - Orders</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .orders {
+      padding: 40px;
+      max-width: 1000px;
+      margin: auto;
+    }
+    .order-card {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      padding: 20px;
+      background: #f9f9f9;
+      transition: 0.3s;
+    }
+    .order-card:hover {
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .order-items {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .order-item {
+      border: 1px solid #ddd;
+      padding: 10px;
+      flex: 1 1 200px;
+      background: white;
+      border-radius: 5px;
+    }
+    .status {
+      margin-top: 10px;
+      font-weight: bold;
+      color: green;
+    }
+    
+  </style>
+</head>
+<body>
+
+  <!-- ✅ Header -->
+  <header>
+    <div class="logo">Shop<span>Smart</span></div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="wishlist.html">Wishlist</a>
+      <a href="cart.html">Cart</a>
+      <a href="orders.html" class="active">Orders</a>
+      <a href="about.html">About</a>
+      <span id="user-info"></span>
+      <a href="login.html" id="login-link">Login</a>
+      <a href="#" id="logout-link" style="display:none;">Logout</a>
+    </nav>
+  </header>
+
+  <!-- ✅ Orders Section -->
+  <section class="orders">
+    <h2>Your Orders</h2>
+    <div id="order-history"></div>
+  </section>
+
+  <!-- ✅ Footer -->
+  <footer>
+    <p>© 2025 ShopSmart. Track your past purchases with ease.</p>
+  </footer>
+
+  <!-- ✅ Firebase Order Fetch Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import {
+      getFirestore, collection, query, where, getDocs
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    // 🔁 Replace with your Firebase config
+   const firebaseConfig = {
+    apiKey: "AIzaSyATdnOz_rsSRN7njtqEj9AbGAsqCkOxy-M",
+    authDomain: "shopsmart-withadi.firebaseapp.com",
+    projectId: "shopsmart-withadi",
+    storageBucket: "shopsmart-withadi.firebasestorage.app",
+    messagingSenderId: "479630921912",
+    appId: "1:479630921912:web:e4f88067573d2f59e6244d",
+    measurementId: "G-NETFM2S2BR"
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const orderHistory = document.getElementById("order-history");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        alert("Please log in to view your orders.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const q = query(collection(db, "orders"), where("userId", "==", user.email));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        orderHistory.innerHTML = `<p>No orders found.</p>`;
+      } else {
+        let html = "";
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          html += `
+            <div class="order-card">
+              <p><strong>Order ID:</strong> ${data.orderId}</p>
+              <p><strong>Date:</strong> ${data.date}</p>
+              <div class="order-items">
+                ${data.items.map(item => `
+                  <div class="order-item">
+                    <h4>${item.name}</h4>
+                    <p>Qty: ${item.quantity}</p>
+                    <p>Price: ₹${item.price}</p>
+                  </div>
+                `).join("")}
+              </div>
+              <p class="status">Status: ${data.status}</p>
+            </div>
+          `;
+        });
+        orderHistory.innerHTML = html;
+      }
+    });
+  </script>
+</body>
+</html>

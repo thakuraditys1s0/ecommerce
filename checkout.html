@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - MyStore</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="main-header glass">
+    <div class="logo"><a href="index.html">MyStore</a></div>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="cart.html">Cart</a>
+      <a href="checkout.html" class="active">Checkout</a>
+    </nav>
+  </header>
+
+  <!-- CHECKOUT SECTION -->
+  <section class="checkout-section">
+    <div class="checkout-container glass">
+      <!-- LEFT: Order Summary -->
+      <div class="order-summary">
+        <h2>Your Order</h2>
+        <div id="order-items"></div>
+        <p class="total">Total: $<span id="order-total">0</span></p>
+      </div>
+
+      <!-- RIGHT: Checkout Form -->
+      <div class="checkout-form">
+        <h2>Shipping Details</h2>
+        <form id="checkout-form">
+          <input type="text" id="name" placeholder="Full Name" required>
+          <input type="text" id="address" placeholder="Address" required>
+          <input type="text" id="city" placeholder="City" required>
+          <input type="text" id="postal" placeholder="Postal Code" required>
+          <input type="email" id="email" placeholder="Email" required>
+          <button type="submit" class="place-order-btn">Place Order</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="main-footer">
+    <p>&copy; 2025 MyStore | Designed with ❤️</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <!-- ✅ Add Firebase imports just before your script.js -->
+<script type="module">
+  import {
+    getAuth,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    collection,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+  const auth = window.firebaseAuth;
+  const db = window.firebaseDB;
+
+  let currentUser = null;
+
+  // Ensure user is logged in
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      alert("Please login to place your order.");
+      window.location.href = "login.html";
+    } else {
+      currentUser = user;
+    }
+  });
+
+  loadOrderSummary(); // Load cart data into checkout page
+
+  document.getElementById("checkout-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    if (!currentUser) return;
+
+    const userId = currentUser.uid;
+    const email = currentUser.email;
+    const name = document.getElementById("name").value;
+    const address = document.getElementById("address").value;
+    const city = document.getElementById("city").value;
+    const postal = document.getElementById("postal").value;
+
+    const cartItems = getUserData("cart");
+    if (cartItems.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
+
+    const order = {
+      orderId: "ORD-" + Date.now(),
+      userId: email,
+      date: new Date().toLocaleString(),
+      status: "Pending",
+      items: cartItems,
+      shipping: {
+        name,
+        address,
+        city,
+        postal
+      },
+      createdAt: serverTimestamp()
+    };
+
+    try {
+      await setDoc(doc(collection(db, "orders")), order);
+
+      // Clear cart
+      setUserData("cart", []);
+      alert("Thank you for your order, " + name + "!");
+
+      window.location.href = "orders.html";
+    } catch (error) {
+      console.error("Order save failed:", error);
+      alert("Failed to place order. Please try again.");
+    }
+  });
+</script>
+
+</body>
+</html>

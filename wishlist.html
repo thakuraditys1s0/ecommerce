@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopSmart - Wishlist</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ✅ Header -->
+  <header>
+    <div class="logo">Shop<span>Smart</span></div>
+    <nav>
+  <a href="index.html">Home</a>
+  <a href="products.html">Products</a>
+  <a href="wishlist.html">Wishlist</a>
+  <a href="cart.html">Cart</a>
+  <a href="orders.html">Orders</a>
+  <a href="about.html">About</a>
+  <span id="user-info"></span>
+  <a href="login.html" id="login-link">Login</a>
+  <a href="#" id="logout-link" style="display:none;">Logout</a>
+</nav>
+  </header>
+
+  <!-- ✅ Wishlist Section -->
+  <section class="wishlist">
+    <h2>Your Wishlist</h2>
+    <div id="wishlist-items" class="product-container"></div>
+  </section>
+
+  <!-- ✅ Footer -->
+  <footer>
+    <p>© 2025 ShopSmart. Save products you love!</p>
+  </footer>
+
+  <!-- ✅ Scripts -->
+  <script src="product.js"></script>
+  <script>
+    function loadWishlist() {
+      const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+      console.log("Loaded wishlist:", wishlist);
+      const container = document.getElementById("wishlist-items");
+
+      if (wishlist.length === 0) {
+        container.innerHTML = "<p>Your wishlist is empty.</p>";
+        return;
+      }
+
+     container.innerHTML = wishlist.map(id => {
+  const product = products.find(p => p.id === id);
+  console.log("Matched product:", product);
+  if (!product) return "";
+  return `
+    <div class="cart-item-card">
+      <img src="${product.image}" alt="${product.name}">
+      <div class="cart-item-info">
+        <h4>${product.name}</h4>
+        <p>Price: $${product.price}</p>
+        <div class="cart-buttons">
+          <button onclick="moveToCart(${id})">🛒 Move to Cart</button>
+          <button onclick="removeFromWishlist(${id})">🗑️ Remove</button>
+        </div>
+      </div>
+    </div>
+  `;
+}).join('');
+
+    }
+
+    function moveToCart(id) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+
+      const existing = cart.find(item => item.id === id);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({ id: id, quantity: 1 });
+      }
+
+      wishlist = wishlist.filter(item => item.id !== id);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      localStorage.setItem("wishlist", JSON.stringify(wishlist));
+      loadWishlist();
+    }
+
+    function removeFromWishlist(id) {
+      let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+      wishlist = wishlist.filter(item => item.id !== id);
+      localStorage.setItem("wishlist", JSON.stringify(wishlist));
+      loadWishlist();
+    }
+
+    window.addEventListener("DOMContentLoaded", loadWishlist);
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>
